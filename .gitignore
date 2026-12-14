@@ -42,3 +42,10 @@ __pycache__/
 # stand-in hero photo = unlicensed stock preview: never commit/publish; replace with the generated image
 mrs-chows-kitchen-website/assets/img/bowl/
 _source/noodle-bowl/photo/standin/
+# AI-mesh working files: big binaries stay on Zet, scripts + README are tracked
+_source/noodle-bowl/ai-mesh/*.blend*
+_source/noodle-bowl/ai-mesh/render/
+_source/noodle-bowl/ai-mesh/maps/
+_source/noodle-bowl/ai-mesh/deliverables/
+_source/noodle-bowl/ai-mesh/*.glb
+_source/noodle-bowl/ai-mesh/*.png
