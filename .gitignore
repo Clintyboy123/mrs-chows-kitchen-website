@@ -39,3 +39,6 @@ mrs-chows-kitchen-website/assets/fonts/spell-of-asia.ttf
 _source/noodle-bowl/assets/polyhaven/*.exr
 _source/noodle-bowl/assets/polyhaven/*.jpg
 __pycache__/
+# stand-in hero photo = unlicensed stock preview: never commit/publish; replace with the generated image
+mrs-chows-kitchen-website/assets/img/bowl/
+_source/noodle-bowl/photo/standin/

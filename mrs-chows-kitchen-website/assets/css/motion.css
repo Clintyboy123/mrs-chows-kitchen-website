@@ -203,19 +203,19 @@
   .noodle-pin .noodle-seq.noodle-float{position:absolute;margin:0;width:var(--nw,720px);left:var(--nl,560px);top:var(--nt,-40px)}
   .noodle-pin .hero-art{min-height:460px}
 }
-/* v2.7 live 3D bowl: bowl centre 45.6% / 49% of the square, foot at 63% */
-.noodle-float{transform-origin:45.6% 49%}
-.noodle-float::after{left:45.6%;bottom:auto;top:61%}
+/* Bowl anchors come from data-anchor (motion.js sets --bx, --by, --bfoot) */
+.noodle-float{transform-origin:var(--bx,50%) var(--by,50%)}
+.noodle-float::after{left:var(--bx,50%);bottom:auto;top:calc(var(--bfoot,90%) - 2%)}
 
 /* Social rail only where it clears the content column */
 @media (max-width:1399px){.social-rail{display:none}}
 
 /* Phones/tablets: centre the bowl itself (it sits at 42.5% of the render); chopsticks may run off the right edge */
-@media (max-width:1024px){.noodle-seq.noodle-float{margin:-14% -16.4% -18% -5.6%}}
+@media (max-width:1024px){.noodle-seq.noodle-float{margin:-12% -1% -10% -1%}}
 
 /* Phones/tablets: lift the bowl into the open space under the buttons; text and buttons stay in front and tappable */
 @media (max-width:1024px){
-  .noodle-seq.noodle-float{margin:-34% -16.4% -30% -5.6%}
+  .noodle-seq.noodle-float{margin:-12% -1% -10% -1%}       /* the photo bowl fills its square: about the column width */
   .hero-grid > div:first-child{position:relative;z-index:2}
 }
 .noodle-float{pointer-events:none}

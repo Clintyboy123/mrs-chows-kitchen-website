@@ -224,7 +224,13 @@
     // Desktop placement: the bowl's centre sits level with the middle of the headline,
     // just right of the column centre. Measured from the render: bowl centre at 42.5% / 68.25%,
     // chopstick tips 51.4% of the width above the bowl centre.
-    var BOWL_X = 0.456, BOWL_Y = 0.49, STICK_UP = 0.17, maskBase = null;   // v2.7 live 3D framing
+    // Anchors of the current bowl image, as shares of the square: bowl centre x, y; how far its top
+    // (chopsticks) rises above that centre; where its foot sits. Set per image in data-anchor.
+    var anc = (box.getAttribute('data-anchor') || '0.5,0.5,0.5,0.9').split(',').map(parseFloat);
+    var BOWL_X = anc[0], BOWL_Y = anc[1], STICK_UP = anc[2], maskBase = null;
+    box.style.setProperty('--bx', (anc[0] * 100) + '%');
+    box.style.setProperty('--by', (anc[1] * 100) + '%');
+    box.style.setProperty('--bfoot', (anc[3] * 100) + '%');
     function place() {
       if (!pinMQ.matches || !grid) {
         box.style.removeProperty('--nl'); box.style.removeProperty('--nt'); box.style.removeProperty('--nw');
@@ -282,7 +288,7 @@
       box.style.setProperty('--nz', zoom.toFixed(4));
       // keep the phone fade line fixed under the buttons while the bowl scales about its origin (68% down)
       if (maskBase !== null) {
-        var O = box.offsetHeight * 0.49;
+        var O = box.offsetHeight * BOWL_Y;
         box.style.setProperty('--mtop', Math.round(O + (maskBase - O) / zoom) + 'px');
       }
     }

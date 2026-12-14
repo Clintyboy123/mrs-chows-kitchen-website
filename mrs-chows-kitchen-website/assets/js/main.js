@@ -238,6 +238,7 @@
       return (cache[hz] = buf);
     };
     var play = function (hz, t, vel, bend) {
+      t = Math.max(t, ctx.currentTime);            // a note scheduled a hair in the past (busy page load) plays now instead of throwing
       var s = ctx.createBufferSource(); s.buffer = pluck(hz);
       if (bend) { s.playbackRate.setValueAtTime(1, t + 0.25); s.playbackRate.linearRampToValueAtTime(1.0595, t + 0.55); s.playbackRate.linearRampToValueAtTime(1, t + 1.1); }
       var g = ctx.createGain(); g.gain.value = vel;
