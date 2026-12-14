@@ -39,8 +39,9 @@ mrs-chows-kitchen-website/assets/fonts/spell-of-asia.ttf
 _source/noodle-bowl/assets/polyhaven/*.exr
 _source/noodle-bowl/assets/polyhaven/*.jpg
 __pycache__/
-# stand-in hero photo = unlicensed stock preview: never commit/publish; replace with the generated image
-mrs-chows-kitchen-website/assets/img/bowl/
+# hero cut-out: only the two images the page uses are published (Magnific cut-out of Clint's Space image)
+mrs-chows-kitchen-website/assets/img/bowl/bowl-depth.webp
+# the unlicensed stock preview + working files: never commit
 _source/noodle-bowl/photo/standin/
 # AI-mesh working files: big binaries stay on Zet, scripts + README are tracked
 _source/noodle-bowl/ai-mesh/*.blend*
