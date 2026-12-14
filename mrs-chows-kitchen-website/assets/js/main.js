@@ -322,14 +322,17 @@
     ctl.setAttribute('role', 'group');
     ctl.setAttribute('aria-label', 'Music controls');
     ctl.hidden = true;
-    ctl.innerHTML = '<button type="button" class="music-skip" aria-label="Next piece">'
+    var ICON_PAUSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
+    var ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>';
+    ctl.innerHTML = '<button type="button" class="music-skip music-play" aria-label="Pause music">' + ICON_PAUSE + '</button>'
+      + '<button type="button" class="music-skip" aria-label="Next piece">'
       + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></button>'
       + '<label class="music-vol"><span class="sr-only">Music volume</span>'
       + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>'
       + '<input type="range" min="0" max="100" step="1" value="70"></label>'
       + '<span class="music-name" aria-live="polite"></span>';
     musicBtn.insertAdjacentElement('afterend', ctl);
-    var range = $('input', ctl), nameEl = $('.music-name', ctl), skipBtn = $('.music-skip', ctl);
+    var range = $('input', ctl), nameEl = $('.music-name', ctl), playBtn = $('.music-play', ctl), skipBtn = $$('.music-skip', ctl)[1];
     var paint = function () { range.style.setProperty('--fill', range.value + '%'); };
     var showName = function (n) {
       nameEl.textContent = n; skipBtn.setAttribute('aria-label', 'Next piece (now playing: ' + n + ')');
@@ -342,7 +345,7 @@
     // The pill fades away when you click or tap anywhere else; hover/focus the seal (or tap it on a phone) to bring it back.
     var openedAt = 0, closeTimer = 0, lastPointer = '';
     var openCtl = function () {
-      if (!playing) return;
+      if (!engine) return;                                      // never started: the seal itself is the play button
       clearTimeout(closeTimer);
       ctl.classList.remove('is-closing');
       if (ctl.hidden) { ctl.hidden = false; openedAt = performance.now(); }
@@ -362,20 +365,29 @@
     musicBtn.addEventListener('focus', function () { if (musicBtn.matches(':focus-visible')) openCtl(); });
     musicBtn.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
 
-    musicBtn.addEventListener('click', function () {
+    // One place that turns the music on or off. keepOpen: the pill's own play/pause leaves the pill up.
+    var setPlaying = function (on, keepOpen) {
       engine = engine || makeEngine();
       if (!engine) return;
-      // Phones: while playing with the controls tucked away, the first tap brings them back instead of stopping.
-      var touch = lastPointer === 'touch' || lastPointer === 'pen'; lastPointer = '';
-      if (playing && touch && (ctl.hidden || ctl.classList.contains('is-closing'))) { openCtl(); return; }
-      playing = !playing;
+      playing = on;
       playing ? engine.start() : engine.stop();
       musicBtn.classList.toggle('on', playing);
       musicBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
       musicBtn.setAttribute('aria-label', playing ? 'Turn background music off' : 'Play soft traditional music');
       if (label) label.textContent = playing ? 'Music on' : 'Play music';
+      playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+      playBtn.setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
+      skipBtn.disabled = !playing;
       if (playing) { openCtl(); range.value = Math.round(engine.getVolume() * 100); paint(); showName(engine.pieceName()); }
-      else { clearTimeout(closeTimer); ctl.classList.remove('is-closing'); ctl.hidden = true; }
+      else if (!keepOpen) { clearTimeout(closeTimer); ctl.classList.remove('is-closing'); ctl.hidden = true; }
+    };
+    playBtn.addEventListener('click', function () { setPlaying(!playing, true); });
+
+    musicBtn.addEventListener('click', function () {
+      // Phones: with the controls tucked away, the first tap brings them back instead of stopping.
+      var touch = lastPointer === 'touch' || lastPointer === 'pen'; lastPointer = '';
+      if (engine && touch && (ctl.hidden || ctl.classList.contains('is-closing'))) { openCtl(); return; }
+      setPlaying(!playing, false);
     });
   }
 

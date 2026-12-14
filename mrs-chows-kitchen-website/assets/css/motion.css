@@ -241,6 +241,7 @@
 .music-skip{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:3px;background:transparent;color:var(--c-red);cursor:pointer;
   transition:background-color var(--dur-ui,.8s) var(--ease-out),color var(--dur-ui,.8s) var(--ease-out)}
 .music-skip:hover,.music-skip:focus-visible{background:var(--c-red);color:var(--c-paper)}
+.music-skip:disabled{opacity:.35;cursor:default;background:transparent;color:var(--c-red)}
 .music-skip::after{content:"";position:absolute;inset:-6px}
 .music-skip{position:relative}
 .music-vol{display:flex;align-items:center;gap:6px;cursor:pointer}
