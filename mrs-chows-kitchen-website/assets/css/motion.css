@@ -189,7 +189,8 @@
 .noodle-seq.noodle-float{width:128%;margin:-16% -8% -20% -20%;max-width:none}
 @media (max-width:1024px){.noodle-seq.noodle-float{width:122%;max-width:none;margin:-14% -11% -18% -11%}}
 
-.noodle-seq.is-live .noodle-poster{visibility:hidden}
+.noodle-canvas{transition:opacity 1.2s cubic-bezier(0.16,1,0.3,1)}
+.noodle-seq.is-live .noodle-poster{visibility:hidden;transition:visibility 0s 1.2s}
 
 /* v2.1: scroll zooms the floating bowl in (driven by --nz from motion.js) */
 .noodle-float{scale:var(--nz,1);transform-origin:42% 58%;will-change:scale}
@@ -202,18 +203,19 @@
   .noodle-pin .noodle-seq.noodle-float{position:absolute;margin:0;width:var(--nw,720px);left:var(--nl,560px);top:var(--nt,-40px)}
   .noodle-pin .hero-art{min-height:460px}
 }
-.noodle-float{transform-origin:42.5% 68%}
-.noodle-float::after{left:42.5%;bottom:auto;top:84%}
+/* v2.7 live 3D bowl: bowl centre 45.6% / 49% of the square, foot at 63% */
+.noodle-float{transform-origin:45.6% 49%}
+.noodle-float::after{left:45.6%;bottom:auto;top:61%}
 
 /* Social rail only where it clears the content column */
 @media (max-width:1399px){.social-rail{display:none}}
 
 /* Phones/tablets: centre the bowl itself (it sits at 42.5% of the render); chopsticks may run off the right edge */
-@media (max-width:1024px){.noodle-seq.noodle-float{margin:-14% -20.15% -18% -1.85%}}
+@media (max-width:1024px){.noodle-seq.noodle-float{margin:-14% -16.4% -18% -5.6%}}
 
 /* Phones/tablets: lift the bowl into the open space under the buttons; text and buttons stay in front and tappable */
 @media (max-width:1024px){
-  .noodle-seq.noodle-float{margin:-54% -20.15% -18% -1.85%}
+  .noodle-seq.noodle-float{margin:-34% -16.4% -30% -5.6%}
   .hero-grid > div:first-child{position:relative;z-index:2}
 }
 .noodle-float{pointer-events:none}

@@ -195,87 +195,26 @@
 })();
 
 /* =========================================================================
-   Hero noodle bowl: scroll scrubs a 60-frame 3D render.
-   Frame 0 = chopsticks in the bowl; scrolling down lifts the noodles out.
-   Frames stream in after first paint; the nearest loaded frame is drawn,
-   eased toward the scroll position on the house curve feel (no jitter).
-   Reduced motion: a still of the noodles mid-lift, nothing moves.
+   Hero noodle bowl: a live 3D model (assets/js/noodle-3d.js) turns as you scroll.
+   This part places the bowl, pins the hero on desktop and zooms it; it hands the
+   scroll progress (0 → 1) to the 3D player through box.__gl, eased toward the
+   scroll position so it glides. Until the model is ready (or where WebGL isn't
+   available, on Data Saver, or with reduced motion) the poster render shows.
    ========================================================================= */
 (function () {
   'use strict';
   function init() {
     var box = document.querySelector('[data-noodle-seq]');
     if (!box) return;
-    var count = parseInt(box.getAttribute('data-count'), 10) || 60;
-    var poster = box.querySelector('.noodle-poster');
-    var canvas = box.querySelector('.noodle-canvas');
+    var count = 60;                                        // progress resolution (kept from the frame version)
     var hero = box.closest('.hero') || document.body;
-    var size = (Math.min(window.innerWidth, 900) * (window.devicePixelRatio || 1) > 900 && window.innerWidth > 760) ? 'lg' : 'sm';
-    var base = 'assets/img/noodles/' + size + '/frame_';
-    var src = function (i) { return base + String(i).padStart(3, '0') + '.webp'; };
-    if (window.INKWOK_NOODLES) base = window.INKWOK_NOODLES + size + '/frame_';   // WordPress passes its own path
-
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { poster.srcset = ''; poster.src = src(Math.round(count * 0.35)); return; }
-
-    var ctx = canvas.getContext('2d');
-    var frames = new Array(count), loaded = new Array(count);
-    var current = 0, target = 0, drawn = -1, running = false;
-
-    function load(i) {
-      return new Promise(function (res) {
-        var im = new Image();
-        im.decoding = 'async';
-        im.onload = function () { frames[i] = im; loaded[i] = true; res(); if (Math.round(current) === i || drawn < 0) draw(true); };
-        im.onerror = function () { res(); };
-        im.src = src(i);
-      });
-    }
-    // Load order: first frame, then a coarse pass (every 6th) so scrubbing works early, then the rest.
-    function queue() {
-      var order = [0], seen = { 0: true };
-      [6, 3, 1].forEach(function (step) {
-        for (var i = 0; i < count; i += step) if (!seen[i]) { seen[i] = true; order.push(i); }
-      });
-      var at = 0, live = 0, MAX = 4;
-      (function pump() {
-        while (live < MAX && at < order.length) {
-          live++;
-          load(order[at++]).then(function () { live--; pump(); });
-        }
-      })();
-    }
-
-    function nearest(i) {
-      if (loaded[i]) return i;
-      for (var d = 1; d < count; d++) {
-        if (loaded[i - d]) return i - d;
-        if (loaded[i + d]) return i + d;
-      }
-      return -1;
-    }
-    function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var w = box.clientWidth, h = box.clientHeight;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      drawn = -1; draw(true);
-    }
-    function paint(im, alpha, keep) {
-      var cw = canvas.width, ch = canvas.height;
-      if (!cw || !ch || !im) return;
-      var s = Math.min(cw / im.naturalWidth, ch / im.naturalHeight);       // object-fit: contain
-      var w = im.naturalWidth * s, h = im.naturalHeight * s;
-      if (!keep) ctx.clearRect(0, 0, cw, ch);                               // transparent render
-      ctx.globalAlpha = alpha == null ? 1 : alpha;
-      ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
-      ctx.globalAlpha = 1;
-    }
-    function draw(force) {
-      var i = nearest(Math.round(current));
-      if (i < 0 || (!force && i === drawn)) return;
-      paint(frames[i]);
-      drawn = i;
-      if (!box.classList.contains('is-live')) box.classList.add('is-live');
+    if (reduce) return;
+    var current = 0, target = 0, running = false;
+    function draw() {
+      var p = current / (count - 1);
+      box.__glP = p;
+      if (box.__gl) box.__gl(p);
     }
     // Desktop: the hero pins (CSS sticky) while a scroll runway plays the lift.
     // Phones/tablets: the lift plays as the photo travels up through the screen.
@@ -285,7 +224,7 @@
     // Desktop placement: the bowl's centre sits level with the middle of the headline,
     // just right of the column centre. Measured from the render: bowl centre at 42.5% / 68.25%,
     // chopstick tips 51.4% of the width above the bowl centre.
-    var BOWL_X = 0.425, BOWL_Y = 0.6825, STICK_UP = 0.514, maskBase = null;
+    var BOWL_X = 0.456, BOWL_Y = 0.49, STICK_UP = 0.17, maskBase = null;   // v2.7 live 3D framing
     function place() {
       if (!pinMQ.matches || !grid) {
         box.style.removeProperty('--nl'); box.style.removeProperty('--nt'); box.style.removeProperty('--nw');
@@ -343,14 +282,14 @@
       box.style.setProperty('--nz', zoom.toFixed(4));
       // keep the phone fade line fixed under the buttons while the bowl scales about its origin (68% down)
       if (maskBase !== null) {
-        var O = box.offsetHeight * 0.68;
+        var O = box.offsetHeight * 0.49;
         box.style.setProperty('--mtop', Math.round(O + (maskBase - O) / zoom) + 'px');
       }
     }
     function tick() {
       current += (target - current) * 0.14;                 // ease toward the scroll position
       if (Math.abs(target - current) < 0.02) current = target;
-      draw(false);
+      draw();
       stage();
       if (current !== target) requestAnimationFrame(tick); else running = false;
     }
@@ -361,13 +300,12 @@
 
     setPin();
     place();
-    resize();
-    window.addEventListener('resize', function () { setPin(); place(); resize(); onScroll(); }, { passive: true });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { place(); resize(); });
+    window.addEventListener('resize', function () { setPin(); place(); onScroll(); }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
     window.addEventListener('scroll', onScroll, { passive: true });
     target = current = progress();
+    draw();
     stage();
-    if (document.readyState === 'complete') queue(); else window.addEventListener('load', queue);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

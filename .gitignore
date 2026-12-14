@@ -38,3 +38,4 @@ mrs-chows-kitchen-website/assets/fonts/spell-of-asia.ttf
 # Poly Haven downloads (CC0, re-downloadable; see assets/polyhaven/LICENSE-CC0.txt)
 _source/noodle-bowl/assets/polyhaven/*.exr
 _source/noodle-bowl/assets/polyhaven/*.jpg
+__pycache__/
