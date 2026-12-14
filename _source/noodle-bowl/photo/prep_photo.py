@@ -7,9 +7,12 @@ Turn a square food photo on a plain light background into the two files the live
                    a rounded volume from the silhouette, the opening of the bowl set back,
                    and whatever rises above the rim (chopsticks, lifted noodles) pulled forward
 
-Usage:  python3 prep_photo.py SOURCE.jpg OUT_DIR [--size 1600] [--bg-tol 26]
-The background is found by flood-filling from the image border, so light highlights
-inside the bowl are never cut away.
+Usage:  python3 prep_photo.py SOURCE OUT_DIR [--size 1600] [--bg-tol 26]
+
+SOURCE should be the transparent PNG cut out in Magnific (Clint's rule, 2026-12-14: always
+cut photos out with Magnific). Its alpha is used exactly as exported: no re-keying, no
+erosion, no feathering. Only for a quick test on a photo without transparency does the
+script fall back to its own rough key (border flood-fill on a plain light backdrop).
 """
 import sys, argparse
 import numpy as np
@@ -22,39 +25,42 @@ ap.add_argument("--size", type=int, default=1600)
 ap.add_argument("--bg-tol", type=float, default=26.0, help="how far from the background colour still counts as background")
 a = ap.parse_args()
 
-im = Image.open(a.src).convert("RGB")
-side = min(im.size)
-im = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2))
-im = im.resize((a.size, a.size), Image.LANCZOS)
-rgb = np.asarray(im).astype(np.float32)
+src = Image.open(a.src)
+src = src.convert("RGBA")
+side = min(src.size)
+src = src.crop(((src.width - side) // 2, (src.height - side) // 2, (src.width + side) // 2, (src.height + side) // 2))
+src = src.resize((a.size, a.size), Image.LANCZOS)
+rgba = np.asarray(src).astype(np.float32)
+rgb, src_alpha = rgba[..., :3], rgba[..., 3] / 255.0
 H, W = rgb.shape[:2]
 
-# ---- background: light, low-saturation pixels connected to the border
-mx, mn = rgb.max(-1), rgb.min(-1)
-sat = (mx - mn)
-border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
-bg_col = np.median(border, 0)
-dist = np.linalg.norm(rgb - bg_col, axis=-1)
-cand = ((dist < a.bg_tol) | ((sat < 14) & (mn > 196)))          # plain backdrop (and any baked-in checkerboard)
-lab, _ = ndi.label(cand)
-edge_labels = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-bg = np.isin(lab, edge_labels[edge_labels > 0])
-fg = ~bg
-fg = ndi.binary_opening(fg, iterations=2)
-lab, n = ndi.label(fg)                                            # keep the bowl (largest piece) and anything touching it
-if n > 1:
-    sizes = ndi.sum(fg, lab, range(1, n + 1))
-    fg = lab == (1 + int(np.argmax(sizes)))
-fg = ndi.binary_fill_holes(fg)
-
-# soft, halo-free edge: shrink 1 px, feather 1.5 px
-alpha = ndi.gaussian_filter(ndi.binary_erosion(fg, iterations=1).astype(np.float32), 1.5)
-alpha = np.clip((alpha - 0.15) / 0.7, 0, 1)
-
-# de-fringe: pull edge colours away from the backdrop colour
-a3 = alpha[..., None]
-clean = np.where(a3 > 0.02, (rgb - (1 - a3) * bg_col) / np.maximum(a3, 0.02), rgb)
-clean = np.clip(clean, 0, 255)
+if src_alpha.min() < 0.99:
+    # ---- Magnific cut-out: keep its edge exactly
+    print("using the cut-out's own transparency (Magnific)")
+    alpha = src_alpha
+    clean = rgb
+    fg = alpha > 0.5
+else:
+    # ---- fallback for quick tests only: rough key of a plain light backdrop
+    print("no transparency: rough key (test only, use a Magnific cut-out for the site)")
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = (mx - mn)
+    border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    bg_col = np.median(border, 0)
+    dist = np.linalg.norm(rgb - bg_col, axis=-1)
+    cand = ((dist < a.bg_tol) | ((sat < 14) & (mn > 196)))
+    lab, _ = ndi.label(cand)
+    edge_labels = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    fg = ~np.isin(lab, edge_labels[edge_labels > 0])
+    fg = ndi.binary_opening(fg, iterations=2)
+    lab, n = ndi.label(fg)
+    if n > 1:
+        fg = lab == (1 + int(np.argmax(ndi.sum(fg, lab, range(1, n + 1)))))
+    fg = ndi.binary_fill_holes(fg)
+    alpha = ndi.gaussian_filter(ndi.binary_erosion(fg, iterations=1).astype(np.float32), 1.5)
+    alpha = np.clip((alpha - 0.15) / 0.7, 0, 1)
+    a3 = alpha[..., None]
+    clean = np.clip(np.where(a3 > 0.02, (rgb - (1 - a3) * bg_col) / np.maximum(a3, 0.02), rgb), 0, 255)
 
 # ---- depth (white = near)
 ys, xs = np.nonzero(fg)
